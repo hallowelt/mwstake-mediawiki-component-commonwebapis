@@ -308,7 +308,7 @@ class PrimaryDataProvider extends PrimaryDatabaseDataProvider implements IBucket
 			}
 			return $this->db->makeList(
 				$groupConds,
-				LIST_ORgi
+				LIST_OR
 			);
 		} elseif ( is_string( $filterValue ) && $filterValue !== '' ) {
 			return 'ug_group = ' . $this->db->addQuotes( $filterValue );
