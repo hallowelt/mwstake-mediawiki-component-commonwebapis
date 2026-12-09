@@ -238,7 +238,7 @@ class PrimaryDataProvider extends PrimaryDatabaseDataProvider implements IBucket
 	 * @return string[]
 	 */
 	protected function getFields() {
-		$groupsField = "GROUP_CONCAT( ug_group SEPARATOR '|' ) AS groups";
+		$groupsField = 'GROUP_CONCAT( ug_group SEPARATOR \'|\' ) AS \'groups\'';
 		if ( $this->db->getType() === 'postgres' ) {
 			$groupsField = "STRING_AGG( ug_group, '|' ) AS groups";
 		}
