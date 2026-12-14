@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [ '**' ]
+  pull_request:
 
 jobs:
 
@@ -16,7 +16,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: 8.1
+          php-version: 8.5
           tools: composer:2
 
       - name: Validate composer.json
@@ -38,7 +38,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 26
 
       - name: Install dependencies
         run: npm ci
@@ -53,7 +53,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: 8.1
+          php-version: 8.5
           tools: composer:2
 
       - name: Clone MediaWiki
@@ -62,12 +62,17 @@ jobs:
       - name: Install dependencies
         run: composer update
 
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          path: extensions/${{ github.event.repository.name }}
+
       - name: Composer require
         run: |
           REPO="${{ github.event.repository.name }}"
           PACKAGE="${REPO#mwstake-}"
-          BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF#refs/heads/}}"
-          composer require "mwstake/${PACKAGE}:dev-${BRANCH}" --prefer-source
+          composer config repositories."$REPO" '{"type":"path","url":"extensions/'"$REPO"'","options":{"symlink":false}}'
+          composer require "mwstake/${PACKAGE}:@dev"
 
       - name: Create LocalSettings.php
         run: echo '<?php $wgServer = "";' > LocalSettings.php
