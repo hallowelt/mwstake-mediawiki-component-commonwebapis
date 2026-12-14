@@ -162,6 +162,7 @@ class PrimaryDataProvider extends PrimaryDatabaseDataProvider {
 		$filters = $params->getFilter();
 		$query = $params->getQuery();
 		$nsFilter = [];
+		$conds = [];
 		foreach ( $filters as $filter ) {
 			if (
 				in_array( $filter->getField(), [
@@ -231,7 +232,7 @@ class PrimaryDataProvider extends PrimaryDatabaseDataProvider {
 				$filter->setApplied( true );
 				$conds['mti_first_letter'] = $filter->getValue();
 			} else {
-				parent::appendPreFilterCond( $conds, $filter );
+				$conds = array_merge( $conds, parent::makePreFilterConds( $params ) );
 			}
 		}
 
