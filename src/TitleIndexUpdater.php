@@ -6,6 +6,7 @@ use MediaWiki\Collation\CollationFactory;
 use MediaWiki\Hook\AfterImportPageHook;
 use MediaWiki\Hook\PageMoveCompleteHook;
 use MediaWiki\Language\Language;
+use MediaWiki\Logger\LoggerFactory;
 use MediaWiki\Logging\ManualLogEntry;
 use MediaWiki\Page\Hook\PageDeleteCompleteHook;
 use MediaWiki\Page\Hook\PageUndeleteCompleteHook;
@@ -18,6 +19,8 @@ use MediaWiki\Storage\Hook\PageSaveCompleteHook;
 use MediaWiki\Title\Title;
 use MediaWiki\WikiMap\WikiMap;
 use Wikimedia\Rdbms\DBConnRef;
+use Wikimedia\Rdbms\DBQueryError;
+use Wikimedia\Rdbms\IDatabase;
 use Wikimedia\Rdbms\ILoadBalancer;
 
 class TitleIndexUpdater implements
@@ -154,13 +157,16 @@ class TitleIndexUpdater implements
 			'mti_page_lang' => $page->getPageLanguage()->getCode() ?? '',
 		];
 
-		return $db->upsert(
-			'mws_title_index',
-			$data,
-			[ [ 'mti_page_id' ] ],
-			$data,
-			__METHOD__
-		);
+		$fname = __METHOD__;
+		return $this->runWrite( $db, static function () use ( $db, $data, $fname ) {
+			return $db->upsert(
+				'mws_title_index',
+				$data,
+				[ [ 'mti_page_id', 'mti_wiki_id' ] ],
+				$data,
+				$fname
+			);
+		} );
 	}
 
 	/**
@@ -175,15 +181,48 @@ class TitleIndexUpdater implements
 		if ( !$db->tableExists( 'mws_title_index', __METHOD__ ) ) {
 			return false;
 		}
-		return $db->delete(
-			'mws_title_index',
-			[
-				'mti_namespace' => $namespace,
-				'mti_title' => mb_strtolower( str_replace( '_', ' ', $title ) ),
-				'mti_wiki_id' => WikiMap::getCurrentWikiId(),
-			],
-			__METHOD__
-		);
+		$fname = __METHOD__;
+		return $this->runWrite( $db, static function () use ( $db, $namespace, $title, $fname ) {
+			return $db->delete(
+				'mws_title_index',
+				[
+					'mti_namespace' => $namespace,
+					'mti_title' => mb_strtolower( str_replace( '_', ' ', $title ) ),
+					'mti_wiki_id' => WikiMap::getCurrentWikiId(),
+				],
+				$fname
+			);
+		} );
+	}
+
+	/**
+	 * While `update.php` runs, other extensions may save or import pages before
+	 * the schema patches of this component were applied. A failing write must
+	 * not break the update then: `PopulateTitleIndex` rebuilds the index after
+	 * the schema updates. Outside of `update.php` errors are passed on.
+	 *
+	 * @param IDatabase $db
+	 * @param callable $write
+	 *
+	 * @return bool
+	 */
+	private function runWrite( IDatabase $db, callable $write ): bool {
+		if ( !defined( 'MW_UPDATER' ) ) {
+			return (bool)$write();
+		}
+		$db->startAtomic( __METHOD__, IDatabase::ATOMIC_CANCELABLE );
+		try {
+			$result = (bool)$write();
+			$db->endAtomic( __METHOD__ );
+			return $result;
+		} catch ( DBQueryError $e ) {
+			$db->cancelAtomic( __METHOD__ );
+			LoggerFactory::getInstance( 'commonwebapis' )->warning(
+				'Could not update title index during update.php: {error}',
+				[ 'error' => $e->getMessage() ]
+			);
+			return false;
+		}
 	}
 
 	/**
