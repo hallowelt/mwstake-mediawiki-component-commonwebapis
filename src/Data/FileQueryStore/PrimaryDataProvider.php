@@ -148,8 +148,7 @@ class PrimaryDataProvider extends TitlePrimaryDataProvider {
 		return array_merge(
 			parent::getFields(), [
 				'mti_page_id', 'img_actor', 'img_major_mime', 'img_minor_mime', 'actor_name',
-				'comment_text', "GROUP_CONCAT( lt_title SEPARATOR '|') categories",
-				'img_timestamp', 'img_size'
+				'comment_text', 'img_timestamp', 'img_size'
 			] );
 	}
 
@@ -252,7 +251,25 @@ class PrimaryDataProvider extends TitlePrimaryDataProvider {
 	 * @return array
 	 */
 	protected function getDefaultOptions() {
-		return [ 'GROUP BY' => 'mti_page_id' ];
+		return [ 'GROUP BY' => [
+			'mti_page_id',
+			'mti_title',
+			'mti_displaytitle',
+			'mti_leaf_title',
+			'mti_namespace',
+			'mti_db_key',
+			'mti_content_model',
+			'mti_page_lang',
+			'mti_first_letter',
+			'mti_wiki_id',
+			'img_actor',
+			'actor_name',
+			'comment_text',
+			'img_timestamp',
+			'img_size',
+			'img_major_mime',
+			'img_minor_mime',
+		] ];
 	}
 
 	/**

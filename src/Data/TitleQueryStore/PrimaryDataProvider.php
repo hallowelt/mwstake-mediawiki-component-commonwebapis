@@ -42,6 +42,7 @@ class PrimaryDataProvider extends PrimaryDatabaseDataProvider {
 	 * @param Language $language
 	 * @param NamespaceInfo $nsInfo
 	 * @param UtilityFactory|null $utilityFactory
+	 * @param HookContainer|null $hookContainer
 	 */
 	public function __construct(
 		IDatabase $db, Schema $schema, Language $language, NamespaceInfo $nsInfo,
