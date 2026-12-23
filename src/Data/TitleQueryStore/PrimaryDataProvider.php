@@ -231,6 +231,37 @@ class PrimaryDataProvider extends PrimaryDatabaseDataProvider {
 			} elseif ( $filter->getField() === 'sortkey' ) {
 				$filter->setApplied( true );
 				$conds['mti_first_letter'] = $filter->getValue();
+			} elseif ( $filter->getField() === TitleRecord::GLOBAL_ID ) {
+				$filterValues = $filter->getValue();
+				if ( !is_array( $filterValues ) ) {
+					$filterValues = [ $filterValues ];
+				}
+
+				$globalIdConds = [];
+				foreach ( $filterValues as $globalId ) {
+					if ( !is_string( $globalId ) ) {
+						continue;
+					}
+					[ $wikiId, $pageId ] = array_pad( explode( '|', $globalId, 2 ), 2, null );
+					$wikiId = trim( (string)$wikiId );
+					$pageId = trim( (string)$pageId );
+					if ( $wikiId === '' || $pageId === '' || !is_numeric( $pageId ) ) {
+						continue;
+					}
+					$globalIdConds[] = $this->db->makeList(
+						[
+							'mti_wiki_id' => $wikiId,
+							'mti_page_id' => (int)$pageId
+						],
+						LIST_AND
+					);
+				}
+				if ( !empty( $globalIdConds ) ) {
+					$conds[] = $this->db->makeList( $globalIdConds, LIST_OR );
+				} else {
+					$conds[] = '1=0';
+				}
+				$filter->setApplied( true );
 			} else {
 				parent::appendPreFilterCond( $conds, $filter );
 			}
@@ -408,6 +439,7 @@ class PrimaryDataProvider extends PrimaryDatabaseDataProvider {
 			'_score' => $row->_score ?? 0,
 			TitleRecord::SORTKEY => $row->mti_first_letter,
 			TitleRecord::WIKI_ID => $row->mti_wiki_id,
+			TitleRecord::GLOBAL_ID => $row->mti_wiki_id . '|' . $row->mti_db_key,
 		] );
 	}
 
