@@ -92,6 +92,16 @@ class TitleSchema extends Schema {
 				self::SORTABLE => false,
 				self::TYPE => FieldType::STRING
 			],
+			TitleRecord::GLOBAL_ID => [
+				self::FILTERABLE => true,
+				self::SORTABLE => false,
+				self::TYPE => FieldType::STRING
+			],
+			TitleRecord::PAGE_FULL_URL => [
+				self::FILTERABLE => false,
+				self::SORTABLE => false,
+				self::TYPE => FieldType::STRING
+			]
 		], $fields ) );
 	}
 }

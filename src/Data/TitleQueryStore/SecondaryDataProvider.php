@@ -55,6 +55,7 @@ class SecondaryDataProvider implements ISecondaryDataProvider {
 		$dataSet->set( TitleRecord::PAGE_TITLE, $title->getText() );
 		$dataSet->set( TitleRecord::PAGE_PREFIXED, $title->getPrefixedText() );
 		$dataSet->set( TitleRecord::PAGE_URL, $title->getLocalURL() );
+		$dataSet->set( TitleRecord::PAGE_FULL_URL, $title->getFullURL() );
 		if ( $title->getNamespace() === NS_MAIN ) {
 			$dataSet->set( TitleRecord::PAGE_NAMESPACE_TEXT, Message::newFromKey( 'blanknamespace' )->text() );
 		} else {

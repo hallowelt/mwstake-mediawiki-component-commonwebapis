@@ -24,6 +24,8 @@ class TitleRecord extends Record implements IContinueAwareRecord {
 	public const BASE_TITLE = 'base_title';
 	public const SORTKEY = 'sortkey';
 	public const WIKI_ID = 'wiki_id';
+	public const GLOBAL_ID = 'global_id';
+	public const PAGE_FULL_URL = 'full_url';
 
 	/**
 	 * @param TitleFactory $titleFactory
